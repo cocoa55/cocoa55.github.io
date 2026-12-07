@@ -163,51 +163,20 @@
   .row .when { font-size: 14px; color: var(--mute); text-align: right; white-space: nowrap; }
   .row p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 16px; max-width: 70ch; }
 
-  /* books */
-  .featured { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 70px; border-top: 1px solid var(--line); }
-  .feature { display: grid; grid-template-columns: 112px 1fr; gap: 28px; padding: 36px 36px 36px 0; }
-  .feature + .feature { border-left: 1px solid var(--line); padding-left: 36px; padding-right: 0; }
-  .feature .kind { font-family: var(--mono); font-size: 12px; color: var(--dim); font-style: italic; }
-  .feature h3 { margin: 8px 0 2px; color: var(--ink); font-weight: 500; font-size: 26px; letter-spacing: -.03em; line-height: 1.15; }
-  .feature .by { font-size: 14px; color: var(--mute); }
-  .feature p { margin: 14px 0 0; font-size: 16px; }
+  /* reading, in About */
+  .reads { display: grid; gap: 14px; margin-top: 4px; }
+  .read { display: grid; grid-template-columns: 40px 1fr; gap: 16px; align-items: center; }
+  .read .t { color: var(--fg); font-weight: 500; line-height: 1.3; }
+  .read .a { color: var(--mute); font-size: 14px; }
   .cover {
-    position: relative; width: 64px; aspect-ratio: 2 / 3; flex-shrink: 0;
+    position: relative; width: 40px; aspect-ratio: 2 / 3;
     background: #151515; border: 1px solid var(--line2); overflow: hidden;
   }
-  .cover.lg { width: 112px; }
   .cover img {
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
     filter: grayscale(1) contrast(1.05) brightness(.85); transition: filter .4s var(--ease);
   }
-  .feature:hover .cover img, .book:hover .cover img { filter: none; }
-  .cover-fallback {
-    position: absolute; inset: 0; padding: 7px; display: flex; align-items: flex-end;
-    font-family: var(--mono); font-size: 9px; line-height: 1.3; color: var(--mute); overflow-wrap: anywhere;
-  }
-  .cover:has(img) .cover-fallback { visibility: hidden; }
-
-  .shelf-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin: 64px 0 18px; }
-  .shelf-head h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--mute); }
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; }
-  .filters button {
-    font: 12px var(--mono); background: transparent; color: var(--mute);
-    border: 1px solid var(--line2); padding: 5px 11px; cursor: pointer; transition: color .2s, border-color .2s, background .2s;
-  }
-  .filters button:hover { color: var(--ink); border-color: var(--soft); }
-  .filters button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .books { border-top: 1px solid var(--line); }
-  .book { display: grid; grid-template-columns: 64px 1fr; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
-  .book .t { color: var(--ink); font-weight: 500; font-size: 18px; }
-  .book .a { color: var(--mute); font-size: 14px; }
-  .book p { margin: 8px 0 0; font-size: 16px; max-width: 70ch; }
-  .book .go { display: inline-block; margin-top: 8px; font-size: 14px; }
-  .resources { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
-  .resource { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 18px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
-  .resource .n { color: var(--ink); font-weight: 500; transition: transform .3s var(--ease); }
-  .resource .w { color: var(--mute); font-size: 14px; grid-column: 1; }
-  .resource .ty { grid-row: 1 / 3; grid-column: 2; align-self: center; font-family: var(--mono); font-size: 11px; color: var(--mute); border: 1px solid var(--line2); padding: 2px 8px; }
-  .resource:hover .n { text-decoration: underline; text-underline-offset: 4px; }
+  .read:hover .cover img { filter: none; }
 
   /* contact */
   .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; margin-top: 70px; }
@@ -232,7 +201,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .name .line > span, .fade-in > *, .art canvas, .book { animation: none; }
+    .name .line > span, .fade-in > *, .art canvas { animation: none; }
   }
 
   /* ---------- small screens ---------- */
@@ -245,19 +214,10 @@
     .about .art, .split .art, .contact .art { max-width: 380px; }
     .project { grid-template-columns: 1fr; gap: 20px; padding: 44px 0; }
     .project .art { max-width: 280px; justify-self: start; }
-    .featured { grid-template-columns: 1fr; }
-    .feature, .feature + .feature { padding: 30px 0; border-left: 0; }
-    .feature + .feature { border-top: 1px solid var(--line); }
-    .resources { grid-template-columns: 1fr; }
     section { padding: 84px 0; }
   }
   @media (max-width: 520px) {
     .nav-end .key { display: none; }
-    .feature { grid-template-columns: 80px 1fr; gap: 18px; }
-    .cover.lg { width: 80px; }
-    .feature h3 { font-size: 21px; }
-    .book { grid-template-columns: 52px 1fr; gap: 16px; }
-    .book .cover { width: 52px; }
     .row { grid-template-columns: 1fr; }
     .row .when { text-align: left; }
   }
@@ -271,7 +231,7 @@
     <a class="brand" href="#top">Robbie Acosta</a>
     <nav class="nav-links" id="nav-links" aria-label="Sections"></nav>
     <div class="nav-end">
-      <span class="key" title="Press 1–5 to jump between sections">[1–5]</span>
+      <span class="key" title="Press 1–4 to jump between sections">[1–4]</span>
       <a class="btn sm" id="nav-email" href="#contact">Contact</a>
     </div>
   </div>
@@ -366,41 +326,10 @@ const EXPERIENCE = [
   },
 ];
 
-const FAVORITE_BOOK = {
-  title: "The Iliad",
-  author: "Homer",
-  translator: "Robert Fagles",
-  isbn: "9780140275360",
-  note: "I just find it a beautiful story, and Book 1 is my favourite part. I read the Fagles translation specifically: I've read the prose versions, and I find they lack the poetry of Homer.",
-};
-
-const CURRENT_BOOK = {
-  title: "Operating Systems: Three Easy Pieces",
-  author: "Remzi & Andrea Arpaci-Dusseau",
-  isbn: "9781985086593",
-  note: "Very fun so far. The dialogues and homework make the ideas click.",
-};
-
-const BOOKS = [
-  { title: "learncpp.com", author: "Alex & contributors", shelf: "c++", url: "https://www.learncpp.com", label: "learncpp.com",
-    note: "The first programming anything I ever read. Highly recommend." },
-  { title: "C++: A Beginner's Guide", author: "Herbert Schildt", shelf: "c++", isbn: "9780072232158",
-    note: "" },
-  { title: "Inside the Machine", author: "Jon Stokes", shelf: "hardware", isbn: "9781593271046",
-    note: "A great read for computer architecture that starts from the very bottom of what a computer is." },
-  { title: "What Every Programmer Should Know About Memory", author: "Ulrich Drepper", shelf: "hardware",
-    url: "https://people.freedesktop.org/~drepper/cpumemory.pdf", label: "PDF",
-    note: "Just great. Not much to say about it; very useful." },
-];
-
-// Blogs, channels, and talks (no covers; type is shown as a tag)
-const RESOURCES = [
-  { name: "C++ Weekly", who: "Jason Turner", type: "youtube", url: "https://www.youtube.com/@cppweekly" },
-  { name: "Mike Shah", who: "Mike Shah", type: "youtube", url: "https://www.youtube.com/@MikeShah" },
-  { name: "Bo Qian", who: "Bo Qian", type: "youtube", url: "https://www.youtube.com/@BoQianTheProgrammer" },
-  { name: "Modernes C++", who: "Rainer Grimm", type: "blog", url: "https://www.modernescpp.com" },
-  { name: "C++ Stories", who: "Bartłomiej Filipek", type: "blog", url: "https://www.cppstories.com" },
-  { name: "CppCon", who: "conference talks", type: "talks", url: "https://www.youtube.com/@CppCon" },
+// Shown as a short reading list in About
+const READING = [
+  { label: "Favourite", title: "The Iliad", author: "Homer, trans. Robert Fagles", isbn: "9780140275360" },
+  { label: "Currently reading", title: "Operating Systems: Three Easy Pieces", author: "Remzi & Andrea Arpaci-Dusseau", isbn: "9781985086593" },
 ];
 
 /* ===================================================================
@@ -410,7 +339,6 @@ const SECTIONS = [
   { id: "about", label: "About" },
   { id: "projects", label: "Projects" },
   { id: "experience", label: "Experience" },
-  { id: "books", label: "Books" },
   { id: "contact", label: "Contact" },
 ];
 
@@ -431,12 +359,8 @@ const head = (i, id, title, lede) => `
     ${lede ? `<p class="lede">${lede}</p>` : ""}
   </div>`;
 
-function cover(b, cls = "") {
-  return `<div class="cover ${cls}">
-    <span class="cover-fallback">${esc(b.title)}</span>
-    ${b.isbn ? `<img src="assets/covers/${b.isbn}.jpg" alt="Cover of ${esc(b.title)}" loading="lazy" onerror="this.remove()">` : ""}
-  </div>`;
-}
+// Covers live in assets/covers/<isbn>.jpg (from Open Library)
+const cover = b => `<div class="cover"><img src="assets/covers/${b.isbn}.jpg" alt="Cover of ${esc(b.title)}" loading="lazy" onerror="this.remove()"></div>`;
 
 document.getElementById("nav-links").innerHTML =
   SECTIONS.map(s => `<a href="#${s.id}">${s.label}</a>`).join("");
@@ -490,6 +414,16 @@ document.getElementById("main").innerHTML = `
           <h3>Inbox</h3>
           <p>Always happy to talk about projects or opportunities, so my inbox is open.</p>
         </div>
+        <div class="note" style="margin-top:22px">
+          <h3>Reading</h3>
+          <div class="reads">
+            ${READING.map(b => `
+              <div class="read">
+                ${cover(b)}
+                <div><div class="t">${esc(b.title)}</div><div class="a">${esc(b.label)} · ${esc(b.author)}</div></div>
+              </div>`).join("")}
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -536,52 +470,9 @@ document.getElementById("main").innerHTML = `
   </div>
 </section>
 
-<section id="books">
-  <div class="wrap">
-    <div class="split" style="margin-top:0">
-      ${head(4, "books", "Books", "What I love, what I'm reading, and what I'd hand you.")}
-      ${art("bookstack")}
-    </div>
-    <div class="featured" data-reveal>
-      ${[[FAVORITE_BOOK, "// favourite", ` · trans. ${esc(FAVORITE_BOOK.translator)}`], [CURRENT_BOOK, "// currently reading", ""]]
-        .map(([b, kind, extra]) => `
-        <div class="feature">
-          ${cover(b, "lg")}
-          <div>
-            <div class="kind">${kind}</div>
-            <h3>${esc(b.title)}</h3>
-            <div class="by">${esc(b.author)}${extra}</div>
-            <p>${esc(b.note)}</p>
-          </div>
-        </div>`).join("")}
-    </div>
-
-    <div data-reveal>
-      <div class="shelf-head">
-        <h3>Read &amp; recommended</h3>
-        <div class="filters">${["all", ...new Set(BOOKS.map(b => b.shelf))].map((s, i) =>
-          `<button type="button" class="${i === 0 ? "on" : ""}" aria-pressed="${i === 0}" data-shelf="${s}">${s}</button>`).join("")}</div>
-      </div>
-      <div class="books" id="book-list"></div>
-    </div>
-
-    <div data-reveal>
-      <div class="shelf-head"><h3>Blogs, channels &amp; talks</h3></div>
-      <div class="resources">
-        ${RESOURCES.map(r => `
-          <a class="resource" href="${r.url}" ${ext}>
-            <span class="n">${esc(r.name)}</span>
-            <span class="w">${esc(r.who)}</span>
-            <span class="ty">${esc(r.type)}</span>
-          </a>`).join("")}
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="contact" style="border-bottom:0">
   <div class="wrap">
-    ${head(5, "contact", "Contact")}
+    ${head(4, "contact", "Contact")}
     <div class="contact">
       <div data-reveal>
         <p>For internships, projects, or just to talk about C++ and systems.</p>
@@ -602,33 +493,10 @@ document.getElementById("main").innerHTML = `
 // stagger the hero's pieces in
 document.querySelectorAll(".fade-in > *").forEach((el, i) => el.style.setProperty("--i", el.style.getPropertyValue("--i") || i));
 
-/* ---------- books filter ---------- */
-function renderBooks(shelf) {
-  document.getElementById("book-list").innerHTML = BOOKS
-    .filter(b => shelf === "all" || b.shelf === shelf)
-    .map((b, i) => `
-      <div class="book" style="--i:${i}">
-        ${cover(b)}
-        <div>
-          <div class="t">${esc(b.title)}</div>
-          <div class="a">${esc(b.author)} · #${esc(b.shelf)}</div>
-          ${b.note ? `<p>${esc(b.note)}</p>` : ""}
-          ${b.url ? `<a class="go" href="${b.url}" ${ext}>Read it → ${esc(b.label || "link")}</a>` : ""}
-        </div>
-      </div>`).join("");
-}
-renderBooks("all");
-document.querySelectorAll(".filters button").forEach(btn => btn.addEventListener("click", () => {
-  document.querySelectorAll(".filters button").forEach(b => {
-    b.classList.toggle("on", b === btn);
-    b.setAttribute("aria-pressed", b === btn);
-  });
-  renderBooks(btn.dataset.shelf);
-}));
-
 /* ---------- old #/tab links land on their section ---------- */
 if (location.hash.startsWith("#/")) {
-  const id = location.hash.slice(2).split("/")[0];
+  const old = location.hash.slice(2).split("/")[0];
+  const id = old === "books" ? "about" : old;   // the books moved into About
   history.replaceState(null, "", SECTIONS.some(s => s.id === id) ? "#" + id : location.pathname);
   if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
 }
@@ -647,7 +515,7 @@ if ("IntersectionObserver" in window && !calm.matches) {
   });
 }
 
-/* ---------- nav: highlight the section on screen; 1–5 jump between them ---------- */
+/* ---------- nav: highlight the section on screen; 1–4 jump between them ---------- */
 const navLinks = [...document.querySelectorAll("#nav-links a")];
 const spy = new IntersectionObserver(entries => {
   for (const e of entries) if (e.isIntersecting)
@@ -923,40 +791,6 @@ const SHAPES = {
           const k = meta[p];
           out[i + 1] = base[i + 1] + .05 * Math.sin(t * 1.3 - k * .9) + (1 - k) * .32 * spread;
           glow[p] = bump(e - .15 - k * .25, .45);
-        }
-      },
-    };
-  },
-
-  bookstack() {
-    const a = [], meta = [];
-    const book = (y, w, h, d, ang) => {
-      const from = a.length, k = meta.length ? meta[meta.length - 1] + 1 : 0;
-      B.boxEdges(a, 0, y, 0, w, h, d, .03);
-      for (let k = 1; k < 4; k++) {                                // page edges on the open sides
-        const yy = y - h / 2 + h * k / 4;
-        B.line(a, w / 2 - .04, yy, -d / 2 + .04, w / 2 - .04, yy, d / 2 - .04, .035);
-        B.line(a, -w / 2 + .06, yy, d / 2 - .04, w / 2 - .04, yy, d / 2 - .04, .035);
-      }
-      B.quad(a, [-w / 2, y + h / 2, -d / 2], [w, 0, 0], [0, 0, d], 14, 10);
-      B.rotY(a, from, ang);
-      for (let i = from; i < a.length; i += 3) meta.push(k);
-    };
-    book(-.5, 1.5, .24, 1.05, 0);
-    book(-.24, 1.32, .2, .95, .28);
-    book(.0, 1.4, .26, 1, -.16);
-    book(.25, 1.1, .18, .82, .5);
-    return {
-      pts: a, spin: .25, sway: .7, tilt: .45, extent: 1.15, hint: "Fan the books",
-      update(out, base, t, e) {
-        const f = bump(e, 1.8);
-        if (!f && e > 1) { if (this.dirty) { out.set(base); this.dirty = false; } return; }
-        this.dirty = true;
-        for (let i = 0, p = 0; i < base.length; i += 3, p++) {
-          const k = meta[p], ang = (k - 1.5) * .9 * f, c = Math.cos(ang), s = Math.sin(ang);
-          const x = base[i], z = base[i + 2];
-          out[i] = x * c - z * s; out[i + 2] = x * s + z * c;
-          out[i + 1] = base[i + 1] + k * .12 * f;
         }
       },
     };
