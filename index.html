@@ -304,7 +304,8 @@ const ME = {
 const CATS = ["tchalla", "phoebe", "patrick"];
 
 // Kept high level on purpose: details live on GitHub, so this never needs updating.
-// `art` picks the dotted sculpture drawn beside the project (see SHAPES below).
+// `art` picks the dotted sculpture drawn beside the project (see SHAPES below);
+// `links` turns a word in the blurb into a link.
 const PROJECTS = [
   {
     name: "scratter",
@@ -313,6 +314,7 @@ const PROJECTS = [
     repo: "https://github.com/scratterapp/scratter",
     blurb: "My own project: an independent native rewrite of the Apple Music app for Linux and Windows, in C++23. A background daemon, scratterd, plays the sound through PipeWire or WASAPI and keeps going after you close the window, which is a light native SDL3 + Dear ImGui app rather than a web page. Signing in to Apple Music isn't built yet. I work on the Linux side; my friend Kerelos works on the Windows side.",
     tags: ["C++23", "daemon", "CEF", "Dear ImGui", "PipeWire", "MPRIS"],
+    links: { Kerelos: "https://www.kerelos.ca/" },
   },
   {
     name: "netrx",
@@ -417,6 +419,8 @@ const hex = n => "0x" + n.toString(16);
 const frame = i => hex(STACK_BASE - i * 0x40);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ext = `target="_blank" rel="noopener"`;
+const linkify = (text, links = {}) => Object.entries(links)
+  .reduce((html, [word, url]) => html.replace(esc(word), `<a href="${url}" ${ext}>${esc(word)}</a>`), esc(text));
 const art = (shape, cls = "", label = "") =>
   `<figure class="art ${cls}" style="margin:0" data-shape="${shape}"${label ? ` aria-label="${esc(label)}"` : ` aria-hidden="true"`}><canvas></canvas></figure>`;
 const head = (i, id, title, lede) => `
@@ -501,7 +505,7 @@ document.getElementById("main").innerHTML = `
             <h3>${esc(p.name)}</h3>
           </div>
           <div>
-            <p>${esc(p.blurb)}</p>
+            <p>${linkify(p.blurb, p.links)}</p>
             <div class="tags">${p.tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
             <a href="${p.repo}" ${ext}>${esc(p.link || "View repository")}</a>
           </div>
