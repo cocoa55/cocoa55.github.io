@@ -150,6 +150,7 @@
   }
   .project p { margin: 0 0 18px; }
   .tags { font-size: 14px; color: var(--mute); margin-bottom: 18px; }
+  .tags span { white-space: nowrap; }
   .tags span + span::before { content: "·"; margin: 0 12px; color: var(--dim); }
   .project .art { max-width: 400px; }
 
@@ -307,27 +308,27 @@ const CATS = ["tchalla", "phoebe", "patrick"];
 const PROJECTS = [
   {
     name: "scratter",
-    kind: "Desktop audio",
+    kind: "Desktop audio · early development",
     art: "vinyl",
     repo: "https://github.com/scratterapp/scratter",
-    blurb: "My own project: an unofficial native Apple Music client for Linux and Windows. A C++ background daemon, scratterd, keeps the music playing after you close the window. I work on the Linux side; my friend Kerelos works on the Windows side.",
-    tags: ["C++", "daemon", "audio", "Linux"],
+    blurb: "My own project: an independent native rewrite of the Apple Music app for Linux and Windows, in C++23. A background daemon, scratterd, plays the sound through PipeWire or WASAPI and keeps going after you close the window, which is a light native SDL3 + Dear ImGui app rather than a web page. Signing in to Apple Music isn't built yet. I work on the Linux side; my friend Kerelos works on the Windows side.",
+    tags: ["C++23", "daemon", "CEF", "Dear ImGui", "PipeWire", "MPRIS"],
   },
   {
     name: "netrx",
     kind: "Market data · in progress",
     art: "orderbook",
     repo: "https://github.com/cocoa55/netrx",
-    blurb: "A market data feed handler in C++23: it replays a full trading day of real Nasdaq ITCH 5.0 data over UDP, recovers lost packets, decodes each message and keeps an order book, with latency measured at every stage.",
-    tags: ["C++23", "market data", "networking", "latency"],
+    blurb: "A low-latency market data feed handler in C++23, built on a full trading day of real Nasdaq ITCH 5.0 data: 29.2 million messages. The decoder and full-depth order books already work, on my own open-addressing hash map, and get through the whole day in about 2 seconds. Next: replaying the day over UDP (MoldUDP64), the live handler and gap recovery. Every speed claim comes with p50, p99, p99.9 and max.",
+    tags: ["C++23", "ITCH 5.0", "MoldUDP64", "order book", "latency"],
   },
   {
     name: "kalshi-client",
     kind: "Prediction markets",
     art: "surface",
     repo: "https://github.com/cocoa55/kalshi-client",
-    blurb: "A C++ trading client for Kalshi prediction markets, built on raw sockets with hand-written networking and parsing code.",
-    tags: ["C++", "networking", "low-latency"],
+    blurb: "A C++23 trading client for Kalshi prediction markets, built from scratch on raw POSIX sockets and OpenSSL, with hand-written WebSocket, HTTP/1.1 and JSON code and no networking or parsing libraries. It streams a market's order book, keeps a local copy and sends orders over a persistent HTTPS connection. The tests run clean under ASan and UBSan, and four libFuzzer targets check each parser.",
+    tags: ["C++23", "POSIX sockets", "OpenSSL", "WebSocket", "low-latency"],
   },
   {
     name: "AnyPS5",
@@ -335,8 +336,8 @@ const PROJECTS = [
     art: "graph",
     repo: "https://github.com/boykopovar/AnyPS5/pulls?q=is%3Apr+author%3Acocoa55",
     link: "View my pull requests",
-    blurb: "Open-source contributions to AnyPS5, a tool that ports PS5 executables to Linux and Windows.",
-    tags: ["C++", "x86-64", "open source"],
+    blurb: "Contributions to AnyPS5, an open-source tool that ports PS5 executables to Linux and Windows with no emulation: a relinker converts each executable to the target system's native format, and the system libraries are reimplemented for dynamic linking. I fix code-generation bugs in the relinker's x86-64 instruction rewriter.",
+    tags: ["C++", "x86-64", "relinker", "open source"],
   },
 ];
 
