@@ -43,11 +43,12 @@
       p.src.width = Math.max(1, p.W); p.src.height = Math.max(1, p.H);
     }
     // too little room for the margins: show the scene as a banner above the name instead
-    narrow = L.cssW < 160;
+    // (a page can also ask for the banner at a set height with data-h, e.g. the 404 page)
+    const fixedH = +elB.dataset.h || 0;
+    narrow = fixedH > 0 || L.cssW < 160;
     elB.parentElement.style.display = narrow ? "block" : "none";
-    size(B, narrow ? elB.parentElement.clientWidth : 0, 0);
-    B.cssH = Math.round(Math.min(230, Math.max(150, B.cssW * .42)));
-    size(B, B.cssW, B.cssH);
+    const bw = narrow ? elB.parentElement.clientWidth : 0;
+    size(B, bw, fixedH || Math.round(Math.min(230, Math.max(150, bw * .42))));
   }
   function size(p, w, h) {
     p.cssW = w; p.cssH = h;
@@ -406,8 +407,8 @@
   function range(W, base, peak, v, seed) {
     ctx.beginPath(); ctx.moveTo(0, base);
     for (let x = 0; x <= W; x += 4) {
-      const u = x / W;
-      const y = base - peak * (.55 + .25 * Math.sin(u * 5.3 + seed) + .2 * Math.sin(u * 13.1 + seed * 2));
+      // bumps are spaced in pixels, so wide banners get more hills rather than stretched ones
+      const y = base - peak * (.55 + .25 * Math.sin(x / 51 + seed) + .2 * Math.sin(x / 20.6 + seed * 2));
       ctx.lineTo(x, y);
     }
     ctx.lineTo(W, base); ctx.closePath(); ctx.fillStyle = ge(v); ctx.fill();
