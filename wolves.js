@@ -7,6 +7,14 @@
   const elL = document.getElementById("den-l"), elR = document.getElementById("den-r");
   if (!elL || !elR) return;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // details that can be switched off one at a time
+  const FX = {
+    moonlight: true,   // a bright edge on each wolf's moon-facing side, and a soft shadow on the snow
+    breath: true,      // the sitting wolf's breath shows now and then in the cold
+    snowyPines: true,  // snow resting on the pine branches
+    treeline: true,    // tiny far pines along the distant hills
+    moonRing: true,    // a faint wide ring of light around the moon
+  };
   const CELL = 2;                                   // css px per pixel square
   const COLUMN = 760;                               // the page's text column (body max-width)
   let ctx;                                          // the offscreen context currently being drawn
@@ -287,6 +295,7 @@
       ctx.lineWidth = .7; ctx.strokeStyle = g(.05); ctx.stroke();
     }
     ctx.beginPath(); ctx.ellipse(28.6, .5, 1.9, 1.5, 0, 0, Math.PI * 2); ctx.fillStyle = g(.03); ctx.fill();   // nose
+    { const m = ctx.getTransform(); st.nose = [m.a * 30 + m.c * .5 + m.e, m.b * 30 + m.d * .5 + m.f, Math.hypot(m.a, m.b)]; }
     ctx.beginPath(); ctx.moveTo(lerp(18, 22, st.lie), 4.7); ctx.quadraticCurveTo(24, 4.3, 27.4, 2.8); ctx.lineWidth = .5; ctx.strokeStyle = g(lerp(.3, .6, st.lie)); ctx.stroke();
     // near ear: dark rim, pale inner fur
     ctx.save(); ctx.translate(5.5, -8); ctx.rotate(ear);
@@ -309,6 +318,7 @@
     if ((t + .7) % 5.3 < .14) st.eyes = 0;
     const ec = (t + 4) % 9.7; st.ear = ec < .35 ? Math.sin(ec / .35 * Math.PI) * .6 : 0;
     const fc = (t + 9) % 13.1; st.flick = fc < .9 ? Math.sin(fc / .9 * Math.PI) * .3 : 0;
+    const pc = (t + 2) % 11.4; st.puff = pc < 2.4 ? pc / 2.4 : 0;   // one breath in two shows
     return st;
   }
 
@@ -321,9 +331,62 @@
     return st;
   }
 
+  // Draws a wolf on its own layer, then adds moonlight: a soft shadow on the snow away from
+  // the moon, and a bright rim along the edges that face it. d is the light direction in pixels.
+  function litWolf(p, draw, d, shadow) {
+    const main = ctx;
+    if (!p.wl || p.wl.width !== p.W || p.wl.height !== p.H) {
+      p.wl = document.createElement("canvas"); p.wl.width = p.W; p.wl.height = p.H;
+      p.rim = document.createElement("canvas"); p.rim.width = p.W; p.rim.height = p.H;
+    }
+    if (FX.moonlight && shadow) {
+      const [sx, sy, rx, ry] = shadow;
+      main.save(); main.setTransform(1, 0, 0, 1, 0, 0);
+      main.translate(sx, sy); main.scale(1, ry / rx);
+      const gr = main.createRadialGradient(0, 0, 0, 0, 0, rx);
+      gr.addColorStop(0, "rgba(0,0,0,.75)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      main.fillStyle = gr; main.beginPath(); main.arc(0, 0, rx, 0, Math.PI * 2); main.fill();
+      main.restore();
+    }
+    const lc = p.wl.getContext("2d");
+    lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, p.W, p.H);
+    ctx = lc; draw(); ctx = main;
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0);
+    main.drawImage(p.wl, 0, 0);
+    if (FX.moonlight) {
+      const rc = p.rim.getContext("2d");
+      rc.globalCompositeOperation = "copy"; rc.drawImage(p.wl, 0, 0);
+      rc.globalCompositeOperation = "destination-out"; rc.drawImage(p.wl, -d[0], -d[1]);
+      rc.globalCompositeOperation = "source-in"; rc.fillStyle = "#fff"; rc.fillRect(0, 0, p.W, p.H);
+      rc.globalCompositeOperation = "source-over";
+      main.globalCompositeOperation = "lighter"; main.globalAlpha = .38; main.drawImage(p.rim, 0, 0);
+    }
+    main.restore();
+  }
+  // a small cloud of breath drifting up from the nose and fading
+  function puff(st) {
+    if (!FX.breath || !st.puff || !st.nose) return;
+    const [x, y, k] = st.nose, u = st.puff;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 4; i++) {
+      const v = (1 - u) * (.85 - i * .15);
+      if (v <= 0) continue;
+      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      const px = x + k * (1 + u * 10 + i * 2.5), py = y - k * (u * 7 + i * 1.6), r = k * (1.6 + u * 4 + i * .8);
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = ge(v); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // the moon, with soft craters
   function moon(x, y, r, v) {
     if (v <= .01) return;
+    if (FX.moonRing) {
+      const ring = ctx.createRadialGradient(x, y, r, x, y, r * 3);
+      ring.addColorStop(0, ge(.16)); ring.addColorStop(.55, ge(.1)); ring.addColorStop(.72, ge(.13)); ring.addColorStop(1, ge(0));
+      ctx.beginPath(); ctx.arc(x, y, r * 3, 0, Math.PI * 2); ctx.fillStyle = ring; ctx.fill();
+    }
     const gr = ctx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
     gr.addColorStop(0, g(.8 * v)); gr.addColorStop(1, g(.5 * v));
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = gr; ctx.fill();
@@ -348,6 +411,14 @@
       ctx.lineTo(x + w, y0); ctx.lineTo(x + w * .15, y1 + h * .05); ctx.lineTo(x, y1); ctx.lineTo(x - w * .15, y1 + h * .05);
       ctx.closePath();
       ctx.fillStyle = ge(v * (.85 + .3 * hash(seed, i))); ctx.fill();
+      if (FX.snowyPines) {                          // snow resting along the top of each tier of branches
+        ctx.fillStyle = ge(Math.min(1, v * 2.4));
+        for (let k = 0; k < 6; k++) {
+          const a = .15 + .7 * hash(seed + 7, i * 13 + k), side = k % 2 ? 1 : -1;
+          const px = x + side * w * a * .9, py = lerp(y1 + h * .05, y0, a) - h * .012;
+          ctx.beginPath(); ctx.ellipse(px, py, w * .14 * (1 - a * .4) + 1, Math.max(1, h * .014), side * .5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.lineWidth = Math.max(1, h * .012);
       for (let k = 0; k < 10; k++) {                // a few needle strokes for texture
         const px = lerp(x - w * .8, x + w * .8, hash(seed + i, k)), py = lerp(y0, y1 + h * .08, hash(k, seed + i));
@@ -412,6 +483,17 @@
       ctx.lineTo(x, y);
     }
     ctx.lineTo(W, base); ctx.closePath(); ctx.fillStyle = ge(v); ctx.fill();
+  }
+  // tiny pines standing along the top of a far range
+  function treeline(W, base, peak, v, seed) {
+    if (!FX.treeline) return;
+    ctx.fillStyle = ge(v);
+    for (let x = 2, i = 0; x < W; x += 3 + 6 * hash(seed, i++)) {
+      if (hash(seed + 1, i) < .3) continue;
+      const y = base - peak * (.55 + .25 * Math.sin(x / 51 + seed) + .2 * Math.sin(x / 20.6 + seed * 2));
+      const h = 4 + 5 * hash(seed + 2, i), w = h * .32;
+      ctx.beginPath(); ctx.moveTo(x - w, y + 1); ctx.lineTo(x, y - h); ctx.lineTo(x + w, y + 1); ctx.closePath(); ctx.fill();
+    }
   }
   // a soft glow along the horizon
   function haze(W, y, h, v) {
@@ -478,6 +560,7 @@
       strata(W, W * .05 + t * .6, H * .16, W * .4, H * .05, .2, 11);
       strata(W, W * .55 + t * .4, H * .36, W * .3, H * .03, .18, 12);
       range(W, gy, H * .22, .2, 15);
+      treeline(W, gy, H * .22, .24, 15);
       haze(W, gy - H * .05, H * .08, .14);
       range(W, gy, H * .11, .3, 16);
       ground(W, H, gy, .22, 10);
@@ -489,10 +572,11 @@
       field(W, H, gy, 0, base, t, .36, 63);
       snow(W, H, t, .75, 33);
       const s = Math.min(W * .32 / 125, H * .55 / 90);
-      wolf(W * .32, base, s, st);
-      ctx.save(); ctx.translate(W * .76, 0); ctx.scale(-1, 1);
-      wolf(0, base, s * .78, sleeper(t));
-      ctx.restore();
+      litWolf(B, () => wolf(W * .32, base, s, st), [3, -3], [W * .32 - s * 12, base + s, s * 50, s * 6]);
+      puff(st);
+      const s3 = s * .78;
+      litWolf(B, () => { ctx.translate(W * .76, 0); ctx.scale(-1, 1); wolf(0, base, s3, sleeper(t)); },
+        [1, -4], [W * .76 - s3 * 10, base + s3, s3 * 62, s3 * 6]);
       field(W, H, gy, base, H, t, .36, 63);
       present(B);
       return;
@@ -509,6 +593,7 @@
       strata(W, W * .2 + t * .3, H * .47, W * .45, H * .014, .18, seed + 3);
       strata(W, W * .7 + t * .2, H * .58, W * .35, H * .008, .16, seed + 4);
       range(W, groundY, H * .13, .2, seed + 5);
+      treeline(W, groundY, H * .13, .24, seed + 5);
       haze(W, groundY - H * .03, H * .05, .14);
       range(W, groundY, H * .065, .3, seed + 6);
       ground(W, H, groundY, .22, seed);
@@ -527,7 +612,8 @@
       field(W, H, groundY, 0, base, t, .36, 61);
       snow(W, H, t, .75, 31);
       const s = Math.min(W * .82 / 125, H * .3 / 90);
-      wolf(W * .52, base, s, st);
+      litWolf(L, () => wolf(W * .52, base, s, st), [3, -3], [W * .52 - s * 12, base + s, s * 50, s * 6]);
+      puff(st);
       field(W, H, groundY, base, H, t, .36, 61);
       present(L);
     }
@@ -545,9 +631,8 @@
       field(W, H, groundY, 0, base, t, .36, 62);
       snow(W, H, t, .75, 32);
       const s2 = Math.min(W * .62 / 125, H * .22 / 90);
-      ctx.save(); ctx.translate(W * .46, 0); ctx.scale(-1, 1);
-      wolf(0, base, s2, sleeper(t));
-      ctx.restore();
+      litWolf(R, () => { ctx.translate(W * .46, 0); ctx.scale(-1, 1); wolf(0, base, s2, sleeper(t)); },
+        [2, -4], [W * .46 - s2 * 10, base + s2, s2 * 62, s2 * 6]);
       field(W, H, groundY, base, H, t, .36, 62);
       present(R);
     }
