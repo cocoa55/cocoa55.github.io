@@ -368,44 +368,9 @@
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g(v * tw * (.55 + .45 * hash(i, 17))); ctx.fill();
     }
   }
-  // a far mountain ridge with snowy peaks, very faint, behind everything
-  function ridge(W, H, y, v, seed) {
-    ctx.beginPath(); ctx.moveTo(0, y);
-    const n = 9; let px = 0;
-    for (let i = 0; i <= n; i++) {
-      const x = i / n * W, peak = hash(seed, i) * H * .09 + H * .02;
-      ctx.lineTo(x - W / n * .5, y - peak * (.55 + .4 * hash(seed, i + 40))); ctx.lineTo(x, y - peak); px = x;
-    }
-    ctx.lineTo(W, y); ctx.closePath(); ctx.fillStyle = ge(v); ctx.fill();
-    for (let i = 0; i <= n; i++) {                       // snowcaps
-      const x = i / n * W, peak = hash(seed, i) * H * .09 + H * .02;
-      if (peak < H * .06) continue;
-      ctx.beginPath(); ctx.moveTo(x, y - peak); ctx.lineTo(x - peak * .22, y - peak * .78); ctx.lineTo(x + peak * .2, y - peak * .8);
-      ctx.closePath(); ctx.fillStyle = ge(v * 1.9); ctx.fill();
-    }
-  }
-  // a low boulder, lit from the top
-  function rock(x, y, w, v, seed) {
-    const p = [];
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI + i / 10 * Math.PI, r = .8 + .3 * hash(seed, i);
-      p.push(x + Math.cos(a) * w * r, y + Math.sin(a) * w * .55 * r);
-    }
-    smooth(p);
-    const gr = ctx.createLinearGradient(0, y - w * .6, 0, y); gr.addColorStop(0, ge(v * 1.4)); gr.addColorStop(1, ge(v * .6));
-    ctx.fillStyle = gr; ctx.fill();
-  }
-  // tufts of dry grass poking through the snow
-  function tufts(W, y, v, seed, n) {
-    ctx.lineWidth = .8;
-    for (let i = 0; i < n; i++) {
-      const x = hash(seed, i) * W, h = 3 + 5 * hash(seed, i + 9);
-      for (let k = -2; k <= 2; k++) {
-        ctx.beginPath(); ctx.moveTo(x + k, y + 1); ctx.quadraticCurveTo(x + k * 1.6, y - h * .6, x + k * 2.4, y - h);
-        ctx.strokeStyle = ge(v); ctx.stroke();
-      }
-    }
-  }
+
+
+
   // a few slow snowflakes drifting down: sparse enough to barely notice
   function snow(W, H, t, v, seed) {
     for (let i = 0; i < 24; i++) {
@@ -416,70 +381,53 @@
     }
   }
 
-  // a soft cloud drifting very slowly across the light sky
-  function cloud(W, x, y, w, v) {
-    x = ((x % (W + w * 2)) + W + w * 2) % (W + w * 2) - w;
-    for (const [dx, dy, r] of [[0, 0, .32], [.3, -.12, .26], [.55, .02, .24], [-.28, .04, .22]]) {
-      ctx.beginPath(); ctx.ellipse(x + dx * w, y + dy * w, r * w, r * w * .62, 0, 0, Math.PI * 2); ctx.fillStyle = ge(v); ctx.fill();
+
+
+
+
+
+
+
+  // a long flat band of cloud with a stepped, pixel-ragged top, drifting very slowly
+  function strata(W, x, y, w, h, v, seed) {
+    const span = W + w * 2; x = ((x % span) + span) % span - w;
+    const step = 3;
+    for (let i = 0; i * step < w; i++) {
+      const u = i * step / w, env = Math.sin(u * Math.PI);
+      const top = h * env * (.55 + .45 * hash(seed, i >> 2)), bot = h * .25 * env;
+      if (top < 1) continue;
+      ctx.fillStyle = ge(v * (.75 + .25 * env)); ctx.fillRect(x + i * step, y - top, step, top + bot);
+      ctx.fillStyle = ge(v * 1.25); ctx.fillRect(x + i * step, y - top, step, Math.min(2, top));   // lit top edge
     }
   }
-  // a rocky ledge jutting in from the outer edge, with a small pine growing on it
-  function ledge(W, H, y, fromLeft, v, seed) {
-    const w = W * .42, x0 = fromLeft ? 0 : W, d = fromLeft ? 1 : -1, p = [x0, y - H * .01];
-    for (let i = 1; i <= 6; i++) p.push(x0 + d * w * i / 6, y - H * .012 * hash(seed, i));
-    p.push(x0 + d * w * .9, y + H * .02, x0 + d * w * .55, y + H * .045, x0 + d * w * .25, y + H * .07, x0, y + H * .09);
-    smooth(p);
-    const gr = ctx.createLinearGradient(0, y, 0, y + H * .09); gr.addColorStop(0, ge(v * 1.6)); gr.addColorStop(.15, ge(v)); gr.addColorStop(1, ge(0));
-    ctx.fillStyle = gr; ctx.fill();
-    pine(x0 + d * w * .55, y - H * .004, H * .1, v * 1.1, seed + 3);
+  // a full-width range of hills sitting on the horizon; further ranges are taller and fainter
+  function range(W, base, peak, v, seed) {
+    ctx.beginPath(); ctx.moveTo(0, base);
+    for (let x = 0; x <= W; x += 4) {
+      const u = x / W;
+      const y = base - peak * (.55 + .25 * Math.sin(u * 5.3 + seed) + .2 * Math.sin(u * 13.1 + seed * 2));
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, base); ctx.closePath(); ctx.fillStyle = ge(v); ctx.fill();
   }
-  // a faint aurora: two soft bands that shimmer very slowly
-  function aurora(W, H, t, v) {
-    for (let b = 0; b < 2; b++) {
-      for (let x = 0; x < W; x += 3) {
-        const u = x / W, y = H * (.08 + b * .07) + Math.sin(u * 4 + b * 2 + t * .05) * H * .03;
-        const a = v * (.5 + .5 * Math.sin(u * 7 + t * .12 + b)) * Math.sin(u * Math.PI);
-        const gr = ctx.createLinearGradient(0, y, 0, y + H * .09); gr.addColorStop(0, ge(a)); gr.addColorStop(1, ge(0));
-        ctx.fillStyle = gr; ctx.fillRect(x, y, 3, H * .09);
+  // a soft glow along the horizon
+  function haze(W, y, h, v) {
+    const gr = ctx.createLinearGradient(0, y - h, 0, y); gr.addColorStop(0, ge(0)); gr.addColorStop(1, ge(v));
+    ctx.fillStyle = gr; ctx.fillRect(0, y - h, W, h);
+  }
+  // the meadow: rows of dry grass through the snow, small and sparse far off, tall and dense up close
+  function field(W, H, y0, from, to, t, v, seed) {
+    const rows = 26;
+    ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      const u = r / (rows - 1), y = y0 + (H - y0) * Math.pow(u, 1.5) + 2;
+      if (y < from || y >= to) continue;
+      const sp = lerp(7, 4, u), h = lerp(2, 15, u * u), lum = lerp(.6, 1.1, u) * v;
+      for (let x = hash(seed, r) * sp, i = 0; x < W; x += sp * (.6 + .8 * hash(seed + r, i++))) {
+        const sway = Math.sin(t * .5 + x * .04 + r) * h * .12, hh = h * (.6 + .6 * hash(seed + 3, r * 97 + i));
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * .4, y - hh * .5, x + sway, y - hh);
+        ctx.strokeStyle = ge(lum * (.7 + .5 * hash(seed + 5, i))); ctx.stroke();
       }
-    }
-  }
-  // a few birds far off, gliding very slowly
-  function birds(W, H, t, v, seed) {
-    ctx.lineWidth = 1.2; ctx.strokeStyle = ge(v);
-    for (let i = 0; i < 3; i++) {
-      const x = ((hash(seed, i) * W + t * (2 + hash(seed, i + 4))) % (W + 40)) - 20, y = H * (.3 + .1 * hash(seed, i + 2));
-      const f = 2.5 + Math.sin(t * .8 + i * 2) * .8, w = 5 + 2 * hash(seed, i + 6);
-      ctx.beginPath(); ctx.moveTo(x - w, y - f); ctx.quadraticCurveTo(x - w * .4, y - f * .3, x, y); ctx.quadraticCurveTo(x + w * .4, y - f * .3, x + w, y - f); ctx.stroke();
-    }
-  }
-  // the foreground: a drift of snow along the bottom with the tops of two near pines
-  function foreground(W, H, v, seed, fromLeft) {
-    const y = H * .9;
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let i = 0; i <= 8; i++) ctx.lineTo(i / 8 * W, y + Math.sin(i * 1.3 + seed) * H * .015 - hash(seed, i) * H * .01);
-    ctx.lineTo(W, H); ctx.closePath();
-    const gr = ctx.createLinearGradient(0, y - H * .02, 0, H); gr.addColorStop(0, ge(v * 1.3)); gr.addColorStop(1, ge(v * .5));
-    ctx.fillStyle = gr; ctx.fill();
-    const xs = fromLeft ? [W * .14, W * .3] : [W * .86, W * .7];
-    pine(xs[0], H * 1.04, H * .2, v * 1.15, seed + 1);
-    pine(xs[1], H * 1.02, H * .13, v, seed + 2);
-  }
-  // paw prints in the snow, leading from the edge to where the wolf sits
-  function prints(x0, y0, x1, y1, v) {
-    const n = 7;
-    for (let i = 0; i < n; i++) {
-      const u = i / (n - 1), x = lerp(x0, x1, u), y = lerp(y0, y1, u) + (i % 2 ? 3 : -3), r = lerp(1.6, 2.6, u);
-      ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r * .7, 0, 0, Math.PI * 2); ctx.fillStyle = ge(v); ctx.fill();
-    }
-  }
-  // a frozen pond: a flat pale sheen with a few streaks
-  function pond(W, H, y, v) {
-    ctx.beginPath(); ctx.ellipse(W * .5, y, W * .38, H * .022, 0, 0, Math.PI * 2);
-    ctx.fillStyle = ge(v); ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = ge(v * 1.8);
-    for (const [a, b, c] of [[.3, .45, -.005], [.5, .62, .006], [.38, .5, .012]]) {
-      ctx.beginPath(); ctx.moveTo(W * a, y + H * c); ctx.lineTo(W * b, y + H * c); ctx.stroke();
     }
   }
   const isLight = () => {
@@ -525,54 +473,57 @@
     const t = (now - start) / 1000, st = behave(t);
     const groundY = L.H * .74;
 
-    // left: pines behind, then the sitting wolf, ~11 fps (its idle is slow)
-    if (now - lastL >= 90) {   // ~11 fps
+    // Each side is one continuous landscape, layered by depth like a painted backdrop:
+    // sky with bands of cloud at several heights, receding hill ranges on the horizon,
+    // then a meadow whose grass grows taller toward the bottom edge.
+    function backdrop(W, H, light, seed) {
+      if (!light) stars(W, H, t, .4);
+      strata(W, W * .1 + t * .6, H * .12, W * .7, H * .03, light ? .2 : .22, seed + 1);
+      strata(W, W * .6 + t * .45, H * .31, W * .55, H * .022, light ? .18 : .2, seed + 2);
+      strata(W, W * .2 + t * .3, H * .47, W * .45, H * .014, light ? .16 : .18, seed + 3);
+      strata(W, W * .7 + t * .2, H * .58, W * .35, H * .008, light ? .15 : .16, seed + 4);
+      range(W, groundY, H * .13, .2, seed + 5);
+      haze(W, groundY - H * .03, H * .05, .14);
+      range(W, groundY, H * .065, .3, seed + 6);
+      ground(W, H, groundY, .22, seed);
+    }
+
+    // left: the sitting wolf, ~11 fps (its idle is slow)
+    if (now - lastL >= 90) {
       lastL = now;
       begin(L);
       const { W, H } = L;
-      const light = isLight();
-      if (light) { cloud(W, W * .3 + t * 1.2, H * .16, W * .34, .24); birds(W, H, t, .35, 71); }
-      else { stars(W, H, t, .32); aurora(W, H, t, .16); }
-      ledge(W, H, H * .46, true, .24, 81);
-      ridge(W, H, groundY, .2, 21);
-      ground(W, H, groundY, .2, 1);
+      const light = isLight(), base = groundY + H * .02;
+      backdrop(W, H, light, 20);
+      pine(W * .08, groundY + H * .01, H * .19, .32, 3);
+      pine(W * .19, groundY - H * .004, H * .11, .28, 4);
+      pine(W * .94, groundY + H * .006, H * .15, .3, 5);
+      field(W, H, groundY, 0, base, t, .36, 61);
       if (!light) snow(W, H, t, .75, 31);
-      pine(W * .08, groundY + H * .01, H * .19, .24, 3);
-      pine(W * .19, groundY - H * .004, H * .11, .2, 4);
-      pine(W * .94, groundY + H * .006, H * .15, .22, 5);
       const s = Math.min(W * .82 / 125, H * .3 / 90);
-      rock(W * .86, groundY + H * .02, W * .07, .4, 51);
-      wolf(W * .52 + lerp(16, 0, st.lie) * s, groundY + H * .02, s, st);
-      tufts(W, groundY + H * .022, .45, 61, 7);
-      prints(W * .04, H * .86, W * .36, groundY + H * .05, .3);
-      foreground(W, H, .22, 91, true);
+      wolf(W * .52, base, s, st);
+      field(W, H, groundY, base, H, t, .36, 61);
       present(L);
     }
-    // right: the sky barely moves, so ~6 fps is plenty
+    // right: the sleeping wolf under the moon or sun, ~6 fps
     if (now - lastR >= 160) {
       lastR = now;
       begin(R);
       const { W, H } = R;
-      const light = isLight();
+      const light = isLight(), base = groundY + H * .018;
       if (light) sun(W * .58, H * .2, Math.min(W, H) * .085, .85, t);
-      else { stars(W, H, t, .55); moon(W * .58, H * .2, Math.min(W, H) * .1, .78); }
-      if (light) { cloud(W, W * .1 + t * .9, H * .34, W * .28, .2); birds(W, H, t + 30, .32, 72); }
-      ledge(W, H, H * .52, false, .22, 82);
-      ridge(W, H, groundY, .2, 22);
-      ground(W, H, groundY, .2, 2);
+      else moon(W * .58, H * .2, Math.min(W, H) * .1, .78);
+      backdrop(W, H, light, 40);
+      pine(W * .1, groundY + H * .008, H * .14, .3, 6);
+      pine(W * .8, groundY - H * .002, H * .21, .34, 7);
+      pine(W * .93, groundY + H * .01, H * .12, .28, 8);
+      field(W, H, groundY, 0, base, t, .36, 62);
       if (!light) snow(W, H, t, .75, 32);
-      pine(W * .1, groundY + H * .008, H * .14, .22, 6);
-      pine(W * .8, groundY - H * .002, H * .21, .26, 7);
-      pine(W * .93, groundY + H * .01, H * .12, .2, 8);
-      // a second wolf, already asleep, curled the other way
       const s2 = Math.min(W * .62 / 125, H * .22 / 90);
       ctx.save(); ctx.translate(W * .46, 0); ctx.scale(-1, 1);
-      wolf(0, groundY + H * .018, s2, sleeper(t));
+      wolf(0, base, s2, sleeper(t));
       ctx.restore();
-      rock(W * .66, groundY + H * .022, W * .05, .4, 52);
-      tufts(W, groundY + H * .022, .45, 62, 6);
-      pond(W, H, H * .83, .2);
-      foreground(W, H, .22, 92, false);
+      field(W, H, groundY, base, H, t, .36, 62);
       present(R);
     }
   }
