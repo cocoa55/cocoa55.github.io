@@ -13,38 +13,18 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" id="theme-color-meta" content="#1f1f1f">
+<meta name="theme-color" content="#1f1f1f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="apple-touch-icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script>
-  try {
-    var t = localStorage.getItem("theme");
-    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-  } catch (e) {}
-</script>
 <style>
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
     --bg: #1f1f1f; --fg: #d2d2d2; --fg-strong: #ececec; --fg-mute: #a0a0a0;
     --link: #7c9bdf; --link-hov: #9eb8ef; --rule: #333333; --accent: #7c9bdf;
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #f4f0e6; --fg: #2c2c2c; --fg-strong: #0e0e0e; --fg-mute: #6e6a60;
-      --link: #2c4f96; --link-hov: #1a3a82; --rule: #dfd9c8; --accent: #2c4f96;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #1f1f1f; --fg: #d2d2d2; --fg-strong: #ececec; --fg-mute: #a0a0a0;
-    --link: #7c9bdf; --link-hov: #9eb8ef; --rule: #333333; --accent: #7c9bdf;
-  }
-  :root[data-theme="light"] {
-    --bg: #f4f0e6; --fg: #2c2c2c; --fg-strong: #0e0e0e; --fg-mute: #6e6a60;
-    --link: #2c4f96; --link-hov: #1a3a82; --rule: #dfd9c8; --accent: #2c4f96;
   }
 
   * { box-sizing: border-box; }
@@ -91,23 +71,13 @@
   ul.entries > li > a:hover, ul.entries > li > a:focus-visible { color: var(--link-hov); text-decoration-color: var(--link-hov); }
   ul.entries > li .entry-meta { color: var(--fg-mute); font-size: 0.88rem; margin-left: 0.4rem; }
 
-  footer.site-footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); font-size: 0.95rem; }
-  .theme-toggle { font-size: 0.85rem; letter-spacing: 0.02em; }
-  .theme-toggle .label { margin-right: 0.5rem; }
-  .theme-toggle button {
     appearance: none; background: none; border: 0; padding: 0; margin: 0 0.4rem 0 0;
     font: inherit; color: inherit; cursor: pointer; opacity: 0.7; transition: opacity 120ms;
   }
-  .theme-toggle button:hover, .theme-toggle button:focus-visible { opacity: 1; }
-  .theme-toggle button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-  .theme-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- ascii wolves, drawn behind everything ---------- */
   :root { --wolf: #ffffff; --wolf-alpha: 0.6; }
-  @media (prefers-color-scheme: light) { :root { --wolf: #7a4f22; --wolf-alpha: 0.68; } }
-  :root[data-theme="dark"]  { --wolf: #ffffff; --wolf-alpha: 0.6; }
-  :root[data-theme="light"] { --wolf: #7a4f22; --wolf-alpha: 0.68; }
-  header.site, main, footer.site-footer { position: relative; z-index: 1; }
+  header.site, main { position: relative; z-index: 1; }
   .den {
     position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
     color: var(--wolf); opacity: var(--wolf-alpha);
@@ -172,41 +142,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="theme-toggle" role="group" aria-label="Theme">
-      <span class="label">Theme:</span>
-      <button type="button" data-theme="light">Light</button>
-      <button type="button" data-theme="dark">Dark</button>
-      <button type="button" data-theme="auto">System</button>
-    </div>
-  </footer>
 
-<script>
-  (function () {
-    var root = document.documentElement;
-    var buttons = document.querySelectorAll(".theme-toggle button");
-    var meta = document.getElementById("theme-color-meta");
-    function stored() { try { return localStorage.getItem("theme"); } catch (e) { return null; } }
-    function sync() {
-      var cur = stored(); if (cur !== "light" && cur !== "dark") cur = "auto";
-      buttons.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.theme === cur); });
-      var eff = cur === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : cur;
-      meta.setAttribute("content", eff === "light" ? "#f4f0e6" : "#1f1f1f");
-    }
-    buttons.forEach(function (b) {
-      b.addEventListener("click", function () {
-        var t = b.dataset.theme;
-        try {
-          if (t === "auto") { localStorage.removeItem("theme"); delete root.dataset.theme; }
-          else { localStorage.setItem("theme", t); root.dataset.theme = t; }
-        } catch (e) {}
-        sync();
-      });
-    });
-    matchMedia("(prefers-color-scheme: light)").addEventListener("change", sync);
-    sync();
-  })();
-</script>
 <div class="den" aria-hidden="true"><canvas id="den-l"></canvas><canvas id="den-r"></canvas></div>
 <script src="wolves.js"></script>
 </body>

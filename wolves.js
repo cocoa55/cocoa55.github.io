@@ -1,6 +1,6 @@
 // Dithered scenes in the two margins beside the text, fixed in the window.
-// Left: a wolf sitting among a few small pines, breathing and blinking. Right: a second wolf asleep under the moon or sun.
-// Right: the moon and stars in the dark theme, the sun in the light theme, over a pine ridge.
+// Left: a wolf sitting among a few small pines, breathing and blinking. Right: a second wolf asleep under the moon.
+// Right: the moon and stars over a pine ridge.
 // Each scene is drawn as soft grey shapes on an offscreen canvas, then redrawn as a grid of
 // halftone squares in the theme's art colour.
 (function () {
@@ -15,8 +15,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const clamp01 = t => t < 0 ? 0 : t > 1 ? 1 : t;
   const ease = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
-  // Wolves are drawn in grey; scenery (sky, trees, ground) only in the red channel. That lets the
-  // light theme invert the wolves' shading (dark fur = more ink) while scenery keeps its own.
+  // Wolves are drawn in grey and scenery in the red channel; the halftone pass only reads the red.
   const g = v => { const c = Math.round(clamp01(v) * 255); return `rgb(${c},${c},${c})`; };
   const ge = v => `rgb(${Math.round(clamp01(v) * 255)},0,0)`;
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
@@ -348,19 +347,6 @@
     const gr = ctx.createLinearGradient(0, y, 0, y + H * .05); gr.addColorStop(0, ge(v)); gr.addColorStop(1, ge(0));
     ctx.fillStyle = gr; ctx.fill();
   }
-  function sun(x, y, r, v, t) {
-    const halo = ctx.createRadialGradient(x, y, r * .8, x, y, r * 2.6);
-    halo.addColorStop(0, ge(.5 * v)); halo.addColorStop(1, ge(0));
-    ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, Math.PI * 2); ctx.fillStyle = halo; ctx.fill();
-    ctx.lineWidth = r * .09; ctx.lineCap = "round";
-    for (let i = 0; i < 12; i++) {                  // rays, turning very slowly
-      const a = i / 12 * Math.PI * 2 + t * .03;
-      ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
-      ctx.lineTo(x + Math.cos(a) * r * (i % 2 ? 1.65 : 1.9), y + Math.sin(a) * r * (i % 2 ? 1.65 : 1.9));
-      ctx.strokeStyle = ge(.75 * v); ctx.stroke();
-    }
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = ge(.95 * v); ctx.fill();
-  }
   function stars(W, H, t, v) {
     for (let i = 0; i < 46; i++) {
       const x = hash(i, 3) * W, y = hash(i, 7) * H * .55, tw = .55 + .45 * Math.sin(t * (.6 + hash(i, 11)) + i);
@@ -430,14 +416,10 @@
       }
     }
   }
-  const isLight = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === "light" || (t !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
-  };
 
   // ---------- halftone ----------
   function present(p) {
-    const { out, cols, rows, W } = p, light = isLight();
+    const { out, cols, rows, W } = p;
     out.setTransform(dpr, 0, 0, dpr, 0, 0);
     out.clearRect(0, 0, p.cssW, p.cssH);
     const img = p.ctx.getImageData(0, 0, p.W, p.H).data;
@@ -446,9 +428,7 @@
       const i0 = (r * 2 * W + c * 2) * 4;
       let v = (img[i0] + img[i0 + 4] + img[i0 + W * 4] + img[i0 + W * 4 + 4]) / 1020;
       if (v < .04) continue;
-      if (light && img[i0 + 1] + img[i0 + 5] + img[i0 + W * 4 + 1] + img[i0 + W * 4 + 5] > 40)
-        v = .22 + .78 * Math.pow(1 - v, .75);       // wolf on the light theme: dark fur takes the most ink
-      else v = Math.pow(v, 2.1);                    // spread the coat's tones apart so shading reads
+      v = Math.pow(v, 2.1);                    // spread the coat's tones apart so shading reads
       v = clamp01(v + BAYER[(r & 3) * 4 + (c & 3)] * .22);
       const lvl = Math.round(v * 6) / 6;
       if (lvl <= 0) continue;
@@ -476,12 +456,12 @@
     // Each side is one continuous landscape, layered by depth like a painted backdrop:
     // sky with bands of cloud at several heights, receding hill ranges on the horizon,
     // then a meadow whose grass grows taller toward the bottom edge.
-    function backdrop(W, H, light, seed) {
-      if (!light) stars(W, H, t, .4);
-      strata(W, W * .1 + t * .6, H * .12, W * .7, H * .03, light ? .2 : .22, seed + 1);
-      strata(W, W * .6 + t * .45, H * .31, W * .55, H * .022, light ? .18 : .2, seed + 2);
-      strata(W, W * .2 + t * .3, H * .47, W * .45, H * .014, light ? .16 : .18, seed + 3);
-      strata(W, W * .7 + t * .2, H * .58, W * .35, H * .008, light ? .15 : .16, seed + 4);
+    function backdrop(W, H, seed) {
+      stars(W, H, t, .4);
+      strata(W, W * .1 + t * .6, H * .12, W * .7, H * .03, .22, seed + 1);
+      strata(W, W * .6 + t * .45, H * .31, W * .55, H * .022, .2, seed + 2);
+      strata(W, W * .2 + t * .3, H * .47, W * .45, H * .014, .18, seed + 3);
+      strata(W, W * .7 + t * .2, H * .58, W * .35, H * .008, .16, seed + 4);
       range(W, groundY, H * .13, .2, seed + 5);
       haze(W, groundY - H * .03, H * .05, .14);
       range(W, groundY, H * .065, .3, seed + 6);
@@ -493,32 +473,31 @@
       lastL = now;
       begin(L);
       const { W, H } = L;
-      const light = isLight(), base = groundY + H * .02;
-      backdrop(W, H, light, 20);
+      const base = groundY + H * .02;
+      backdrop(W, H, 20);
       pine(W * .08, groundY + H * .01, H * .19, .32, 3);
       pine(W * .19, groundY - H * .004, H * .11, .28, 4);
       pine(W * .94, groundY + H * .006, H * .15, .3, 5);
       field(W, H, groundY, 0, base, t, .36, 61);
-      if (!light) snow(W, H, t, .75, 31);
+      snow(W, H, t, .75, 31);
       const s = Math.min(W * .82 / 125, H * .3 / 90);
       wolf(W * .52, base, s, st);
       field(W, H, groundY, base, H, t, .36, 61);
       present(L);
     }
-    // right: the sleeping wolf under the moon or sun, ~6 fps
+    // right: the sleeping wolf under the moon, ~6 fps
     if (now - lastR >= 160) {
       lastR = now;
       begin(R);
       const { W, H } = R;
-      const light = isLight(), base = groundY + H * .018;
-      if (light) sun(W * .58, H * .2, Math.min(W, H) * .085, .85, t);
-      else moon(W * .58, H * .2, Math.min(W, H) * .1, .78);
-      backdrop(W, H, light, 40);
+      const base = groundY + H * .018;
+      moon(W * .58, H * .2, Math.min(W, H) * .1, .78);
+      backdrop(W, H, 40);
       pine(W * .1, groundY + H * .008, H * .14, .3, 6);
       pine(W * .8, groundY - H * .002, H * .21, .34, 7);
       pine(W * .93, groundY + H * .01, H * .12, .28, 8);
       field(W, H, groundY, 0, base, t, .36, 62);
-      if (!light) snow(W, H, t, .75, 32);
+      snow(W, H, t, .75, 32);
       const s2 = Math.min(W * .62 / 125, H * .22 / 90);
       ctx.save(); ctx.translate(W * .46, 0); ctx.scale(-1, 1);
       wolf(0, base, s2, sleeper(t));
