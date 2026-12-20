@@ -25,7 +25,9 @@
     const src = document.createElement("canvas");
     return { el, out: el.getContext("2d"), src, ctx: src.getContext("2d", { willReadFrequently: true }), cssW: 0, cssH: 0, cols: 0, rows: 0, W: 0, H: 0 };
   }
-  const L = panel(elL), R = panel(elR);
+  const elB = document.getElementById("den-b");
+  const L = panel(elL), R = panel(elR), B = panel(elB);
+  let narrow = false;
   let dpr = 1;
   function measure() {
     // keep the art to a narrow strip at each outer edge, well clear of the text column
@@ -40,6 +42,20 @@
       p.W = p.cols * 2; p.H = p.rows * 2;
       p.src.width = Math.max(1, p.W); p.src.height = Math.max(1, p.H);
     }
+    // too little room for the margins: show the scene as a banner above the name instead
+    narrow = L.cssW < 160;
+    elB.parentElement.style.display = narrow ? "block" : "none";
+    size(B, narrow ? elB.parentElement.clientWidth : 0, 0);
+    B.cssH = Math.round(Math.min(230, Math.max(150, B.cssW * .42)));
+    size(B, B.cssW, B.cssH);
+  }
+  function size(p, w, h) {
+    p.cssW = w; p.cssH = h;
+    p.el.style.width = w + "px"; p.el.style.height = h + "px";
+    p.el.width = Math.round(w * dpr); p.el.height = Math.round(h * dpr);
+    p.cols = Math.floor(w / CELL); p.rows = Math.floor(h / CELL);
+    p.W = p.cols * 2; p.H = p.rows * 2;
+    p.src.width = Math.max(1, p.W); p.src.height = Math.max(1, p.H);
   }
 
   // ---------- shape helpers (model units, local transform already set) ----------
@@ -449,8 +465,37 @@
   function frame(now) {
     if (!calm) requestAnimationFrame(frame);
     if (document.hidden) return;
-    if (L.cssW < 160) { for (const p of [L, R]) p.out.clearRect(0, 0, p.el.width, p.el.height); return; }
     const t = (now - start) / 1000, st = behave(t);
+    if (narrow) {
+      // the banner: both wolves in one wide scene, the moon over the sleeping one
+      if (now - lastL < 90 || !B.cssW) return;
+      lastL = now;
+      begin(B);
+      const { W, H } = B, gy = H * .66;
+      stars(W, H * 1.4, t, .4);
+      moon(W * .8, H * .2, H * .1, .78);
+      strata(W, W * .05 + t * .6, H * .16, W * .4, H * .05, .2, 11);
+      strata(W, W * .55 + t * .4, H * .36, W * .3, H * .03, .18, 12);
+      range(W, gy, H * .22, .2, 15);
+      haze(W, gy - H * .05, H * .08, .14);
+      range(W, gy, H * .11, .3, 16);
+      ground(W, H, gy, .22, 10);
+      pine(W * .07, gy + H * .01, H * .4, .32, 3);
+      pine(W * .15, gy - H * .004, H * .24, .28, 4);
+      pine(W * .55, gy, H * .3, .3, 5);
+      pine(W * .94, gy + H * .01, H * .34, .3, 7);
+      const base = gy + H * .03;
+      field(W, H, gy, 0, base, t, .36, 63);
+      snow(W, H, t, .75, 33);
+      const s = Math.min(W * .32 / 125, H * .55 / 90);
+      wolf(W * .32, base, s, st);
+      ctx.save(); ctx.translate(W * .76, 0); ctx.scale(-1, 1);
+      wolf(0, base, s * .78, sleeper(t));
+      ctx.restore();
+      field(W, H, gy, base, H, t, .36, 63);
+      present(B);
+      return;
+    }
     const groundY = L.H * .74;
 
     // Each side is one continuous landscape, layered by depth like a painted backdrop:
