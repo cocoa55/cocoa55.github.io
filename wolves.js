@@ -333,14 +333,15 @@
 
   // Draws a wolf on its own layer, then adds moonlight: a soft shadow on the snow away from
   // the moon, and a bright rim along the edges that face it. d is the light direction in pixels.
-  function litWolf(p, draw, d, shadow) {
-    const main = ctx;
-    if (!p.wl || p.wl.width !== p.W || p.wl.height !== p.H) {
-      p.wl = document.createElement("canvas"); p.wl.width = p.W; p.wl.height = p.H;
-      p.rim = document.createElement("canvas"); p.rim.width = p.W; p.rim.height = p.H;
-    }
-    if (FX.moonlight && shadow) {
-      const [sx, sy, rx, ry] = shadow;
+  //
+  // The fur is thousands of strokes, so finished drawings are kept and reused. Breathing moves the
+  // wolf by less than a pixel, so it is rounded to a few steps, one stored drawing for each; ear
+  // and tail movements are brief and always drawn afresh.
+  const STEPS = 8;                                  // breathing steps either side of rest
+  function litWolf(p, st, draw, d, shadow) {
+    const main = ctx, [sx, sy, rx, ry] = shadow;
+    if (!p.wolves || p.wolves.W !== p.W || p.wolves.H !== p.H) p.wolves = { W: p.W, H: p.H, kept: new Map() };
+    if (FX.moonlight) {
       main.save(); main.setTransform(1, 0, 0, 1, 0, 0);
       main.translate(sx, sy); main.scale(1, ry / rx);
       const gr = main.createRadialGradient(0, 0, 0, 0, 0, rx);
@@ -348,19 +349,28 @@
       main.fillStyle = gr; main.beginPath(); main.arc(0, 0, rx, 0, Math.PI * 2); main.fill();
       main.restore();
     }
-    const lc = p.wl.getContext("2d");
-    lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, p.W, p.H);
-    ctx = lc; draw(); ctx = main;
-    main.save(); main.setTransform(1, 0, 0, 1, 0, 0);
-    main.drawImage(p.wl, 0, 0);
-    if (FX.moonlight) {
-      const rc = p.rim.getContext("2d");
-      rc.globalCompositeOperation = "copy"; rc.drawImage(p.wl, 0, 0);
-      rc.globalCompositeOperation = "destination-out"; rc.drawImage(p.wl, -d[0], -d[1]);
-      rc.globalCompositeOperation = "source-in"; rc.fillStyle = "#fff"; rc.fillRect(0, 0, p.W, p.H);
-      rc.globalCompositeOperation = "source-over";
-      main.globalCompositeOperation = "lighter"; main.globalAlpha = .38; main.drawImage(p.rim, 0, 0);
+    st.breath = Math.round(st.breath * STEPS) / STEPS;
+    const key = st.ear || st.flick ? null : [st.lie, st.eyes, st.breath].join();
+    let pic = p.wolves.kept.get(key);
+    if (!pic) {
+      // only the part of the panel the wolf can reach
+      const x0 = Math.max(0, Math.floor(sx - rx * 1.6)), y0 = Math.max(0, Math.floor(sy - rx * 2.6));
+      const w = Math.min(p.W, Math.ceil(sx + rx * 1.8)) - x0, h = Math.min(p.H, Math.ceil(sy + rx * .3)) - y0;
+      const layer = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+      const body = layer(), rim = layer();
+      ctx = body.getContext("2d"); ctx.translate(-x0, -y0); draw(st); ctx = main;
+      if (st.nose) st.nose = [st.nose[0] + x0, st.nose[1] + y0, st.nose[2]];
+      const rc = rim.getContext("2d");
+      rc.drawImage(body, 0, 0);
+      rc.globalCompositeOperation = "destination-out"; rc.drawImage(body, -d[0], -d[1]);
+      rc.globalCompositeOperation = "source-in"; rc.fillStyle = "#fff"; rc.fillRect(0, 0, w, h);
+      pic = { body, rim, x0, y0, nose: st.nose };
+      if (key) p.wolves.kept.set(key, pic);
     }
+    st.nose = pic.nose;
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0);
+    main.drawImage(pic.body, pic.x0, pic.y0);
+    if (FX.moonlight) { main.globalCompositeOperation = "lighter"; main.globalAlpha = .38; main.drawImage(pic.rim, pic.x0, pic.y0); }
     main.restore();
   }
   // a small cloud of breath drifting up from the nose and fading
@@ -543,6 +553,17 @@
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, p.W, p.H);
   }
 
+  // The hills, trees and far grass never move, so each panel draws them once onto its own
+  // transparent layer and reuses it until the panel changes size.
+  function still(p, paint) {
+    if (!p.still || p.still.width !== p.W || p.still.height !== p.H) {
+      p.still = document.createElement("canvas"); p.still.width = p.W; p.still.height = p.H;
+      const main = ctx;
+      ctx = p.still.getContext("2d"); paint(); ctx = main;
+    }
+    ctx.drawImage(p.still, 0, 0);
+  }
+
   const start = performance.now();
   let lastL = 0, lastR = 0;
   function frame(now) {
@@ -559,23 +580,25 @@
       moon(W * .8, H * .2, H * .1, .78);
       strata(W, W * .05 + t * .6, H * .16, W * .4, H * .05, .2, 11);
       strata(W, W * .55 + t * .4, H * .36, W * .3, H * .03, .18, 12);
-      range(W, gy, H * .22, .2, 15);
-      treeline(W, gy, H * .22, .24, 15);
-      haze(W, gy - H * .05, H * .08, .14);
-      range(W, gy, H * .11, .3, 16);
-      ground(W, H, gy, .22, 10);
-      pine(W * .07, gy + H * .01, H * .4, .32, 3);
-      pine(W * .15, gy - H * .004, H * .24, .28, 4);
-      pine(W * .55, gy, H * .3, .3, 5);
-      pine(W * .94, gy + H * .01, H * .34, .3, 7);
       const base = gy + H * .03;
-      field(W, H, gy, 0, base, t, .36, 63);
+      still(B, () => {
+        range(W, gy, H * .22, .2, 15);
+        treeline(W, gy, H * .22, .24, 15);
+        haze(W, gy - H * .05, H * .08, .14);
+        range(W, gy, H * .11, .3, 16);
+        ground(W, H, gy, .22, 10);
+        pine(W * .07, gy + H * .01, H * .4, .32, 3);
+        pine(W * .15, gy - H * .004, H * .24, .28, 4);
+        pine(W * .55, gy, H * .3, .3, 5);
+        pine(W * .94, gy + H * .01, H * .34, .3, 7);
+        field(W, H, gy, 0, base, 0, .36, 63);
+      });
       snow(W, H, t, .75, 33);
       const s = Math.min(W * .32 / 125, H * .55 / 90);
-      litWolf(B, () => wolf(W * .32, base, s, st), [3, -3], [W * .32 - s * 12, base + s, s * 50, s * 6]);
+      litWolf(B, st, () => wolf(W * .32, base, s, st), [3, -3], [W * .32 - s * 12, base + s, s * 50, s * 6]);
       puff(st);
       const s3 = s * .78;
-      litWolf(B, () => { ctx.translate(W * .76, 0); ctx.scale(-1, 1); wolf(0, base, s3, sleeper(t)); },
+      litWolf(B, sleeper(t), z => { ctx.translate(W * .76, 0); ctx.scale(-1, 1); wolf(0, base, s3, z); },
         [1, -4], [W * .76 - s3 * 10, base + s3, s3 * 62, s3 * 6]);
       field(W, H, gy, base, H, t, .36, 63);
       present(B);
@@ -586,12 +609,14 @@
     // Each side is one continuous landscape, layered by depth like a painted backdrop:
     // sky with bands of cloud at several heights, receding hill ranges on the horizon,
     // then a meadow whose grass grows taller toward the bottom edge.
-    function backdrop(W, H, seed) {
+    function sky(W, H, seed) {
       stars(W, H, t, .4);
       strata(W, W * .1 + t * .6, H * .12, W * .7, H * .03, .22, seed + 1);
       strata(W, W * .6 + t * .45, H * .31, W * .55, H * .022, .2, seed + 2);
       strata(W, W * .2 + t * .3, H * .47, W * .45, H * .014, .18, seed + 3);
       strata(W, W * .7 + t * .2, H * .58, W * .35, H * .008, .16, seed + 4);
+    }
+    function hills(W, H, seed) {
       range(W, groundY, H * .13, .2, seed + 5);
       treeline(W, groundY, H * .13, .24, seed + 5);
       haze(W, groundY - H * .03, H * .05, .14);
@@ -605,14 +630,17 @@
       begin(L);
       const { W, H } = L;
       const base = groundY + H * .02;
-      backdrop(W, H, 20);
-      pine(W * .08, groundY + H * .01, H * .19, .32, 3);
-      pine(W * .19, groundY - H * .004, H * .11, .28, 4);
-      pine(W * .94, groundY + H * .006, H * .15, .3, 5);
-      field(W, H, groundY, 0, base, t, .36, 61);
+      sky(W, H, 20);
+      still(L, () => {
+        hills(W, H, 20);
+        pine(W * .08, groundY + H * .01, H * .19, .32, 3);
+        pine(W * .19, groundY - H * .004, H * .11, .28, 4);
+        pine(W * .94, groundY + H * .006, H * .15, .3, 5);
+        field(W, H, groundY, 0, base, 0, .36, 61);
+      });
       snow(W, H, t, .75, 31);
       const s = Math.min(W * .82 / 125, H * .3 / 90);
-      litWolf(L, () => wolf(W * .52, base, s, st), [3, -3], [W * .52 - s * 12, base + s, s * 50, s * 6]);
+      litWolf(L, st, () => wolf(W * .52, base, s, st), [3, -3], [W * .52 - s * 12, base + s, s * 50, s * 6]);
       puff(st);
       field(W, H, groundY, base, H, t, .36, 61);
       present(L);
@@ -624,14 +652,17 @@
       const { W, H } = R;
       const base = groundY + H * .018;
       moon(W * .58, H * .2, Math.min(W, H) * .1, .78);
-      backdrop(W, H, 40);
-      pine(W * .1, groundY + H * .008, H * .14, .3, 6);
-      pine(W * .8, groundY - H * .002, H * .21, .34, 7);
-      pine(W * .93, groundY + H * .01, H * .12, .28, 8);
-      field(W, H, groundY, 0, base, t, .36, 62);
+      sky(W, H, 40);
+      still(R, () => {
+        hills(W, H, 40);
+        pine(W * .1, groundY + H * .008, H * .14, .3, 6);
+        pine(W * .8, groundY - H * .002, H * .21, .34, 7);
+        pine(W * .93, groundY + H * .01, H * .12, .28, 8);
+        field(W, H, groundY, 0, base, 0, .36, 62);
+      });
       snow(W, H, t, .75, 32);
       const s2 = Math.min(W * .62 / 125, H * .22 / 90);
-      litWolf(R, () => { ctx.translate(W * .46, 0); ctx.scale(-1, 1); wolf(0, base, s2, sleeper(t)); },
+      litWolf(R, sleeper(t), z => { ctx.translate(W * .46, 0); ctx.scale(-1, 1); wolf(0, base, s2, z); },
         [2, -4], [W * .46 - s2 * 10, base + s2, s2 * 62, s2 * 6]);
       field(W, H, groundY, base, H, t, .36, 62);
       present(R);
